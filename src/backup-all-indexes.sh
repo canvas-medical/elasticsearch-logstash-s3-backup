@@ -20,8 +20,12 @@ WAIT_SECONDS=${WAIT_SECONDS:-1800}
 MAX_DAYS_TO_KEEP=${MAX_DAYS_TO_KEEP:-30}
 # Each entry is <index prefix>:<days to keep live>. An index named
 # <prefix>-YYYY.MM.DD or <prefix>-YYYY.MM.DD-N is archived and deleted once its
-# date is more than that many days ago.
-ARCHIVE_INDEXES=${ARCHIVE_INDEXES:-"logstash:${MAX_DAYS_TO_KEEP} siem-audit:90"}
+# date is more than that many days ago. A number may sit between the prefix and
+# the date, as in data stream backing indexes such as
+# .ds-elastic-cloud-logs-9-2026.11.21-000010, whose date is the day the index
+# was created. .ds-elastic-cloud-logs holds Elastic Cloud's deployment logs,
+# the Elasticsearch audit log included.
+ARCHIVE_INDEXES=${ARCHIVE_INDEXES:-"logstash:${MAX_DAYS_TO_KEEP} siem-audit:90 .ds-elastic-cloud-logs:90"}
 REPOSITORY_URL=${DATABASE_URL}/_snapshot/${REPOSITORY_NAME}
 
 # Ensure that we don't delete indices that are being logged. Using 1 should
@@ -74,11 +78,12 @@ for entry in ${ARCHIVE_INDEXES}; do
     echo "$(now): Listing ${prefix} indexes failed."
     exit 1
   }
+  prefix_pattern="${prefix//./\\.}"
   for index_name in $(echo "${index_names}" | sort); do
-    if [[ ! "${index_name}" =~ ^${prefix}-([0-9]{4}\.[0-9]{2}\.[0-9]{2})(-[0-9]+)?$ ]]; then
+    if [[ ! "${index_name}" =~ ^${prefix_pattern}(-[0-9]+)?-([0-9]{4}\.[0-9]{2}\.[0-9]{2})(-[0-9]+)?$ ]]; then
       continue
     fi
-    if [[ "${BASH_REMATCH[1]}" < "${CUTOFF_DATE}" ]]; then
+    if [[ "${BASH_REMATCH[2]}" < "${CUTOFF_DATE}" ]]; then
       echo "$(now): Ensuring ${index_name} is archived..."
       backup_index ${index_name}
       if [ $? -eq 0 ]; then
