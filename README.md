@@ -82,8 +82,13 @@ Recommended setup for running as an app on Aptible:
        point will be archived by the cron. Defaults to 30.
      * `ARCHIVE_INDEXES`: Space-separated `<index prefix>:<days>` entries, one
        per index family to archive. An index named `<prefix>-YYYY.MM.DD` or
-       `<prefix>-YYYY.MM.DD-N` is archived once its date is more than that
-       many days ago. Defaults to `logstash:$MAX_DAYS_TO_KEEP siem-audit:90`.
+       `<prefix>-YYYY.MM.DD-N`, optionally with a number between the prefix
+       and the date (data stream backing indexes such as
+       `.ds-elastic-cloud-logs-9-2026.11.21-000010`, dated by creation day), is
+       archived once its date is more than that many days ago. Defaults to
+       `logstash:$MAX_DAYS_TO_KEEP siem-audit:90 .ds-elastic-cloud-logs:90`;
+       `.ds-elastic-cloud-logs` holds Elastic Cloud's deployment logs,
+       including the Elasticsearch audit log.
      * `CRON_SCHEDULE`: The schedule for your backups. Defaults to "0 2 * * *",
        which runs nightly at 2 A.M. Make sure to escape any asterisks when
        setting this variable from the command line to avoid shell expansion.
